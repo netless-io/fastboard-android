@@ -79,6 +79,8 @@ public class FastConvertor {
                 return Region.sg;
             case IN_MUM:
                 return Region.in_mum;
+            case EU:
+                return Region.eu;
             case GB_LON:
                 return Region.gb_lon;
             case CN_HZ:
