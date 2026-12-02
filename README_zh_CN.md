@@ -366,3 +366,5 @@ fun configToolBox(): Unit {
 对于条件2，各端通过 `moveCameraToContainer` 设置相同的 `RectangleConfig` 满足
 
 此两条件会以特定的接口封装在 `FastRoom` 下，如用户有高度自定义需求情况下可参考。
+
+教具初始化完成和异常回调见 [接入说明](doc/appliance_init_callback.md)，复用底层 Whiteboard 的 CommonCallback。
