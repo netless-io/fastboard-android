@@ -8,6 +8,26 @@ Fastboard 旨在降低 api 数量，降低接入成本。其被寄予以下特�
 * 场景化的
 * 可配置的
 
+## 入房埋点与动态 PPT 配置
+
+在首次入房前设置 `FastRoomOptions.getSdkConfiguration().getSlideAppOptions()`，并通过 `FastRoom.setCommonCallback` 和 `FastRoom.setSlideListener` 注册监听。操作队列配置可按房间传给 `FastRoomOptions.getRoomParams().setActionQueue(...)`。
+
+```java
+options.getSdkConfiguration().getSlideAppOptions().setResourceTimeout(45_000L);
+FastRoom room = fastboard.createFastRoom(options);
+room.setCommonCallback(new CommonCallback() {
+    @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent event) {
+        Log.d("Fastboard", event.stage + " " + event.status + " " + event.nativeElapsedMs + " ms");
+    }
+});
+room.setSlideListener(new SlideListener() {
+    @Override public void onSlideResourceMaxRetries(String url, String message) {
+        Log.w("Fastboard", url.split("[?#]", 2)[0] + " " + message);
+    }
+});
+room.join();
+```
+
 ## 环境配置
 ### 最低支持版本
 - Android SDK Version >= 21

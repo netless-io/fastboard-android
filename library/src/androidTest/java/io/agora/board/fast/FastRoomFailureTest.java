@@ -15,6 +15,7 @@ import com.herewhite.sdk.Room;
 import com.herewhite.sdk.RoomListener;
 import com.herewhite.sdk.WhiteSdk;
 import com.herewhite.sdk.domain.Promise;
+import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
 import com.herewhite.sdk.domain.SDKError;
 import com.herewhite.sdk.domain.WindowRegisterAppParams;
 import java.lang.reflect.Field;
@@ -23,6 +24,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.json.JSONObject;
 import io.agora.board.fast.extension.FastResult;
 import io.agora.board.fast.model.FastRegion;
 import io.agora.board.fast.model.FastRegisterAppParams;
@@ -65,6 +67,30 @@ public class FastRoomFailureTest {
     }
 
     @After public void cleanup() { main(() -> room.destroy()); }
+
+    @Test public void forwardsInitializationProgressBeforeRoomIsReady() throws Exception {
+        JSONObject payload = new JSONObject();
+        payload.put("roomUUID", "test");
+        payload.put("stage", "joinRoom");
+        payload.put("status", "success");
+        payload.put("timestamp", 1234);
+        payload.put("elapsedMs", 25);
+        payload.put("nativeElapsedMs", 40);
+        RoomInitializationProgressEvent event = new RoomInitializationProgressEvent(payload);
+        AtomicInteger notifications = new AtomicInteger();
+        main(() -> {
+            room.setCommonCallback(new CommonCallback() {
+                @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent progress) {
+                    assertSame(Looper.getMainLooper(), Looper.myLooper());
+                    assertSame(event, progress);
+                    notifications.incrementAndGet();
+                }
+            });
+            assertFalse(room.isReady());
+            callback.onRoomInitializationProgress(event);
+            assertEquals(1, notifications.get());
+        });
+    }
 
     @Test public void backgroundSetupFailureIsOnMainAndDoesNotOfferImpossibleRetry() {
         assertNotSame(Looper.getMainLooper(), Looper.myLooper());

@@ -28,6 +28,7 @@ import com.herewhite.sdk.domain.ImageInformation;
 import com.herewhite.sdk.domain.MemberState;
 import com.herewhite.sdk.domain.Promise;
 import com.herewhite.sdk.domain.Region;
+import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
 import com.herewhite.sdk.domain.RoomPhase;
 import com.herewhite.sdk.domain.RoomState;
 import com.herewhite.sdk.domain.WindowOriginSize;
@@ -233,6 +234,9 @@ public class FastRoom {
         }
         @Override public void onApplianceInitLoadingChange(ApplianceInitLoadingChangeEvent event) {
             notifyCommon(callback -> callback.onApplianceInitLoadingChange(event));
+        }
+        @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent event) {
+            notifyCommon(callback -> callback.onRoomInitializationProgress(event));
         }
         @Override public void onLocalLogStateChange(JSONObject state) {
             notifyCommon(callback -> callback.onLocalLogStateChange(state));
