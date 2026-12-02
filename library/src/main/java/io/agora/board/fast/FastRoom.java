@@ -916,7 +916,14 @@ public class FastRoom {
         });
     }
 
-    /** Composes SDK callbacks with Fastboard's error handling. Register before the first join or registerApp. */
+    /**
+     * Observes the native SDK's CommonCallback without replacing Fastboard's internal handling.
+     * Register on the main thread before the first join() or registerApp() to receive initialization events.
+     * onApplianceInitLoadingChange is forwarded on the main thread with the native event unchanged.
+     * A terminal initialization failure has loading=false, phase="ready", status="error";
+     * RoomPhase.connected alone does not mean the Appliance renderer is ready.
+     * Pass null to stop observing. This does not unregister Fastboard's internal callbacks.
+     */
     public void setCommonCallback(@Nullable CommonCallback callback) {
         requireMainThread();
         externalCommonCallback = callback;
