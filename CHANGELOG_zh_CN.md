@@ -1,4 +1,9 @@
 # 更新日志
+## [Version 1.8.3] - 2026-12-02
+- 更新：Whiteboard Android 依赖升至 2.16.139。
+- 新增：法兰克福区域支持入房和回放，保留旧伦敦区域映射。
+- 修复：转发房间初始化和预加载回调，补充教具初始化文档。
+
 ## [Version 1.8.2] - 2026-09-28
 - 更新：依赖锁定为正式 whiteboard-android 2.16.131。
 - 新增：Presentation 静态课件、App 聚焦、结构化文档命令和统一页状态 API；原 insertStaticDoc 继续创建 DocsViewer。

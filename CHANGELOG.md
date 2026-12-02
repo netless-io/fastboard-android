@@ -1,4 +1,9 @@
 # Change Log
+## [Version 1.8.3] - 2026-12-02
+- Update Whiteboard Android to 2.16.139.
+- Add Frankfurt for room joins and replay, and preserve the legacy London region mapping.
+- Forward room initialization and preload callbacks and document Appliance Plugin initialization.
+
 ## [Version 1.8.2] - 2026-09-28
 - Update: Pin the official Whiteboard Android SDK to 2.16.131.
 - Add: Presentation static courseware, App focus, structured document commands and unified page-state APIs; insertStaticDoc continues to create DocsViewer.
