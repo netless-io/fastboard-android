@@ -7,7 +7,7 @@ public enum FastRegion {
     /**
      * `CN_HZ`：中国杭州。
      * <p>
-     * 该数据中心为其他数据中心服务区未覆盖的地区提供服务。
+     * 该数据中心为东亚、东南亚以及其他数据中心服务区未覆盖的地区提供服务。
      */
     CN_HZ,
 
@@ -36,6 +36,16 @@ public enum FastRegion {
      * `GB_LON`：英国伦敦。
      * <p>
      * 该数据中心为欧洲地区提供服务。
+     *
+     * @deprecated 此区域已废弃。请使用 {@link #EU}。
      */
-    GB_LON;
+    @Deprecated
+    GB_LON,
+
+    /**
+     * `EU`：欧洲（法兰克福）。
+     * <p>
+     * 该数据中心为欧洲地区提供服务。
+     */
+    EU;
 }
