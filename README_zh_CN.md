@@ -10,23 +10,42 @@ Fastboard 旨在降低 api 数量，降低接入成本。其被寄予以下特�
 
 ## 入房埋点与动态 PPT 配置
 
-在首次入房前设置 `FastRoomOptions.getSdkConfiguration().getSlideAppOptions()`，并通过 `FastRoom.setCommonCallback` 和 `FastRoom.setSlideListener` 注册监听。操作队列配置可按房间传给 `FastRoomOptions.getRoomParams().setActionQueue(...)`。
+首次调用 `join()` 或 `registerApp()` 之前，设置 SDK 配置并注册监听。启用可选预加载时，每个 SDK 准备批次投递一次结果。房间是否就绪请通过原有的入房回调判断。
 
 ```java
+import android.util.Log;
+import com.herewhite.sdk.CommonCallback;
+import com.herewhite.sdk.domain.ActionQueueOptions;
+import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
+import com.herewhite.sdk.domain.WhitePreloadResult;
+import com.herewhite.sdk.window.SlideListener;
+
+// options 是当前房间的 FastRoomOptions 实例。
 options.getSdkConfiguration().getSlideAppOptions().setResourceTimeout(45_000L);
+ActionQueueOptions queue = new ActionQueueOptions(true);
+queue.setDrainTimeoutMs(3_000L);
+options.getRoomParams().setActionQueue(queue);
+
 FastRoom room = fastboard.createFastRoom(options);
 room.setCommonCallback(new CommonCallback() {
     @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent event) {
         Log.d("Fastboard", event.stage + " " + event.status + " " + event.nativeElapsedMs + " ms");
     }
+
+    @Override public void onPreloadStateChange(WhitePreloadResult result) {
+        Log.d("Fastboard", "Optional preload " + result.getState());
+    }
 });
 room.setSlideListener(new SlideListener() {
     @Override public void onSlideResourceMaxRetries(String url, String message) {
-        Log.w("Fastboard", url.split("[?#]", 2)[0] + " " + message);
+        String resource = url == null ? "" : url.split("[?#]", 2)[0];
+        Log.w("Fastboard", resource + " " + message);
     }
 });
 room.join();
 ```
+
+示例中的两个超时均以毫秒为单位。操作队列需要 Web SDK 支持。Whiteboard Android 2.16.139 的内置 Web SDK 在省略配置或传入 `null` 时默认开启队列。如需关闭，传入 `new ActionQueueOptions(false)`。
 
 ## 环境配置
 ### 最低支持版本

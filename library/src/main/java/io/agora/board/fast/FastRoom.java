@@ -32,6 +32,7 @@ import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
 import com.herewhite.sdk.domain.RoomPhase;
 import com.herewhite.sdk.domain.RoomState;
 import com.herewhite.sdk.domain.WindowOriginSize;
+import com.herewhite.sdk.domain.WhitePreloadResult;
 import com.herewhite.sdk.domain.SDKError;
 import com.herewhite.sdk.domain.Scene;
 import com.herewhite.sdk.domain.WindowAppParam;
@@ -237,6 +238,9 @@ public class FastRoom {
         }
         @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent event) {
             notifyCommon(callback -> callback.onRoomInitializationProgress(event));
+        }
+        @Override public void onPreloadStateChange(WhitePreloadResult result) {
+            notifyCommon(callback -> callback.onPreloadStateChange(result));
         }
         @Override public void onLocalLogStateChange(JSONObject state) {
             notifyCommon(callback -> callback.onLocalLogStateChange(state));
@@ -912,7 +916,7 @@ public class FastRoom {
         });
     }
 
-    /** Composes SDK callbacks without replacing Fastboard's internal error handling. */
+    /** Composes SDK callbacks with Fastboard's error handling. Register before the first join or registerApp. */
     public void setCommonCallback(@Nullable CommonCallback callback) {
         requireMainThread();
         externalCommonCallback = callback;
