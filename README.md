@@ -7,6 +7,45 @@ Fastboard is aimed to reduce the number of apis and the cost of access. It is pi
 * Scenario-based
 * Configurable
 
+## Room initialization events and Slide options
+
+Set the SDK options before the first `join()` or `registerApp()` call and install the listeners before either call. When optional preloading is enabled, its result is delivered once per SDK preparation batch. Use the normal room callback to track readiness.
+
+```java
+import android.util.Log;
+import com.herewhite.sdk.CommonCallback;
+import com.herewhite.sdk.domain.ActionQueueOptions;
+import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
+import com.herewhite.sdk.domain.WhitePreloadResult;
+import com.herewhite.sdk.window.SlideListener;
+
+// options is the FastRoomOptions instance for this room.
+options.getSdkConfiguration().getSlideAppOptions().setResourceTimeout(45_000L);
+ActionQueueOptions queue = new ActionQueueOptions(true);
+queue.setDrainTimeoutMs(3_000L);
+options.getRoomParams().setActionQueue(queue);
+
+FastRoom room = fastboard.createFastRoom(options);
+room.setCommonCallback(new CommonCallback() {
+    @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent event) {
+        Log.d("Fastboard", event.stage + " " + event.status + " " + event.nativeElapsedMs + " ms");
+    }
+
+    @Override public void onPreloadStateChange(WhitePreloadResult result) {
+        Log.d("Fastboard", "Optional preload " + result.getState());
+    }
+});
+room.setSlideListener(new SlideListener() {
+    @Override public void onSlideResourceMaxRetries(String url, String message) {
+        String resource = url == null ? "" : url.split("[?#]", 2)[0];
+        Log.w("Fastboard", resource + " " + message);
+    }
+});
+room.join();
+```
+
+Both timeouts in the example are in milliseconds. The Action Queue requires a compatible Web SDK. The Whiteboard Android 2.16.139 built-in bundle enables it by default when the setting is omitted or `null`. Set `new ActionQueueOptions(false)` to opt out.
+
 ## Environment
 ### Requirements
 - Android SDK Version >= 21

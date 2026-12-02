@@ -2,6 +2,7 @@ package io.agora.board.fast.model;
 
 import com.herewhite.sdk.RoomParams;
 import com.herewhite.sdk.WhiteSdkConfiguration;
+import com.herewhite.sdk.domain.ActionQueueOptions;
 import com.herewhite.sdk.domain.WindowParams;
 import com.herewhite.sdk.domain.SlideNavigationButtonMode;
 import com.google.gson.JsonObject;
@@ -35,6 +36,27 @@ public class FastRoomOptionsTest {
         assertSame(room, options.getRoomParams());
         assertTrue(options.getSdkConfiguration().isEnableAppliancePlugin());
         assertFalse(options.getRoomParams().isWritable());
+    }
+
+    @Test public void slideTimeoutAndActionQueueKeepNativeWireValues() {
+        FastRoomOptions options = new FastRoomOptions("app", "uuid", "token", "uid", FastRegion.CN_HZ);
+        options.getSdkConfiguration().getSlideAppOptions().setResourceTimeout(45_000L);
+        ActionQueueOptions queue = new ActionQueueOptions(true);
+        queue.setDrainTimeoutMs(3_000L);
+        options.getRoomParams().setActionQueue(queue);
+
+        JsonObject sdk = JsonParser.parseString(options.getSdkConfiguration().toString()).getAsJsonObject();
+        assertEquals(45_000L, sdk.getAsJsonObject("slideAppOptions").get("resourceTimeout").getAsLong());
+        JsonObject room = JsonParser.parseString(options.getRoomParams().toString()).getAsJsonObject();
+        assertTrue(room.getAsJsonObject("actionQueue").get("enabled").getAsBoolean());
+        assertEquals(3_000L, room.getAsJsonObject("actionQueue").get("drainTimeoutMs").getAsLong());
+
+        options.getRoomParams().setActionQueue(new ActionQueueOptions(false));
+        room = JsonParser.parseString(options.getRoomParams().toString()).getAsJsonObject();
+        assertFalse(room.getAsJsonObject("actionQueue").get("enabled").getAsBoolean());
+        options.getRoomParams().setActionQueue(null);
+        room = JsonParser.parseString(options.getRoomParams().toString()).getAsJsonObject();
+        assertFalse(room.has("actionQueue"));
     }
     @Test public void optionSettersUpdateCachedObjectsWithoutDroppingCustomizations() {
         FastRoomOptions options = new FastRoomOptions("app", "uuid", "token", "uid", FastRegion.CN_HZ);

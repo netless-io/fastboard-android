@@ -15,14 +15,21 @@ import com.herewhite.sdk.Room;
 import com.herewhite.sdk.RoomListener;
 import com.herewhite.sdk.WhiteSdk;
 import com.herewhite.sdk.domain.Promise;
+import com.herewhite.sdk.domain.RoomInitializationProgressEvent;
 import com.herewhite.sdk.domain.SDKError;
+import com.herewhite.sdk.domain.WhitePreloadResult;
 import com.herewhite.sdk.domain.WindowRegisterAppParams;
 import java.lang.reflect.Field;
+import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.json.JSONObject;
 import io.agora.board.fast.extension.FastResult;
 import io.agora.board.fast.model.FastRegion;
 import io.agora.board.fast.model.FastRegisterAppParams;
@@ -34,6 +41,7 @@ import io.agora.board.fast.internal.RoomLifecycle;
 public class FastRoomFailureTest {
     private FastboardView view;
     private FastRoom room;
+    private FastRoomOptions roomOptions;
     private CommonCallback callback;
     private final AtomicInteger errors = new AtomicInteger();
 
@@ -53,7 +61,8 @@ public class FastRoomFailureTest {
         main(() -> {
             Context context = new ContextThemeWrapper(InstrumentationRegistry.getInstrumentation().getTargetContext(), androidx.appcompat.R.style.Theme_AppCompat);
             view = new FastboardView(context);
-            room = view.getFastboard().createFastRoom(new FastRoomOptions("test", "test", "test", "test", FastRegion.CN_HZ));
+            roomOptions = new FastRoomOptions("test-team/test-app", "test", "test", "test", FastRegion.CN_HZ);
+            room = view.getFastboard().createFastRoom(roomOptions);
             callback = (CommonCallback) field(room, "commonCallback");
             room.setCommonCallback(new CommonCallback() {
                 @Override public void sdkSetupFail(SDKError error) {
@@ -65,6 +74,123 @@ public class FastRoomFailureTest {
     }
 
     @After public void cleanup() { main(() -> room.destroy()); }
+
+    private static RoomInitializationProgressEvent initializationProgress() throws Exception {
+        JSONObject payload = new JSONObject();
+        payload.put("roomUUID", "test");
+        payload.put("stage", "joinRoom");
+        payload.put("status", "success");
+        payload.put("timestamp", 1234);
+        payload.put("elapsedMs", 25);
+        payload.put("nativeElapsedMs", 40);
+        return new RoomInitializationProgressEvent(payload);
+    }
+
+    @Test public void forwardsInitializationProgressBeforeRoomIsReady() throws Exception {
+        RoomInitializationProgressEvent event = initializationProgress();
+        AtomicInteger notifications = new AtomicInteger();
+        main(() -> {
+            room.setCommonCallback(new CommonCallback() {
+                @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent progress) {
+                    assertSame(Looper.getMainLooper(), Looper.myLooper());
+                    assertSame(event, progress);
+                    notifications.incrementAndGet();
+                }
+            });
+            assertFalse(room.isReady());
+        });
+        assertNotSame(Looper.getMainLooper(), Looper.myLooper());
+        callback.onRoomInitializationProgress(event);
+        main(() -> assertEquals(1, notifications.get()));
+    }
+
+    @Test public void forwardsPreloadResultBeforeRoomIsReady() throws Exception {
+        WhitePreloadResult result = new WhitePreloadResult(new JSONObject()
+                .put("state", "warn").put("message", "optional preload failed"));
+        assertTrue(result.isValid());
+        AtomicInteger notifications = new AtomicInteger();
+        main(() -> room.setCommonCallback(new CommonCallback() {
+            @Override public void onPreloadStateChange(WhitePreloadResult preload) {
+                assertSame(Looper.getMainLooper(), Looper.myLooper());
+                assertFalse(room.isReady());
+                assertSame(result, preload);
+                notifications.incrementAndGet();
+            }
+        }));
+        assertNotSame(Looper.getMainLooper(), Looper.myLooper());
+        callback.onPreloadStateChange(result);
+        main(() -> assertEquals(1, notifications.get()));
+    }
+
+    @Test public void deliversSlidePreloadFromPackagedWebView() throws Exception {
+        CountDownLatch registered = new CountDownLatch(1);
+        CountDownLatch preloaded = new CountDownLatch(1);
+        AtomicReference<Exception> registerError = new AtomicReference<>();
+        AtomicReference<WhitePreloadResult> completion = new AtomicReference<>();
+        AtomicInteger notifications = new AtomicInteger();
+        main(() -> {
+            roomOptions.getSdkConfiguration().setPreloadBuiltinApps(Collections.singletonList("Slide"));
+            room.setCommonCallback(new CommonCallback() {
+                @Override public void onPreloadStateChange(WhitePreloadResult result) {
+                    assertSame(Looper.getMainLooper(), Looper.myLooper());
+                    assertFalse(room.isReady());
+                    completion.set(result);
+                    notifications.incrementAndGet();
+                    preloaded.countDown();
+                }
+            });
+            FastRegisterAppParams app = new FastRegisterAppParams(
+                    "var preloadTestApp = { kind: 'PreloadTestApp', setup: function () {} };",
+                    "PreloadTestApp", "preloadTestApp", null);
+            room.registerApp(app, new FastResult<Boolean>() {
+                @Override public void onSuccess(Boolean result) { registered.countDown(); }
+                @Override public void onError(Exception error) {
+                    registerError.set(error);
+                    registered.countDown();
+                }
+            });
+        });
+        assertTrue("Timed out registering the local fixture", registered.await(25, TimeUnit.SECONDS));
+        assertNull(registerError.get());
+        assertTrue("Timed out waiting for the SDK preload result", preloaded.await(25, TimeUnit.SECONDS));
+        assertEquals("success", completion.get().getState());
+        assertEquals(1, notifications.get());
+    }
+
+    @Test public void dropsQueuedAndLateInitializationCallbacksAfterDestroy() throws Exception {
+        RoomInitializationProgressEvent event = initializationProgress();
+        WhitePreloadResult result = new WhitePreloadResult(new JSONObject()
+                .put("state", "success").put("message", ""));
+        AtomicInteger notifications = new AtomicInteger();
+        main(() -> {
+            room.setCommonCallback(new CommonCallback() {
+                @Override public void onRoomInitializationProgress(RoomInitializationProgressEvent progress) {
+                    notifications.incrementAndGet();
+                }
+
+                @Override public void onPreloadStateChange(WhitePreloadResult preload) {
+                    notifications.incrementAndGet();
+                }
+            });
+            Thread worker = new Thread(() -> {
+                callback.onRoomInitializationProgress(event);
+                callback.onPreloadStateChange(result);
+            });
+            worker.start();
+            try {
+                worker.join(5000);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(error);
+            }
+            assertFalse(worker.isAlive());
+            assertEquals(0, notifications.get());
+            room.destroy();
+        });
+        callback.onRoomInitializationProgress(event);
+        callback.onPreloadStateChange(result);
+        main(() -> assertEquals(0, notifications.get()));
+    }
 
     @Test public void backgroundSetupFailureIsOnMainAndDoesNotOfferImpossibleRetry() {
         assertNotSame(Looper.getMainLooper(), Looper.myLooper());
