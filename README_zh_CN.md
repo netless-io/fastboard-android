@@ -74,7 +74,7 @@ android {
 }
 
 dependencies {
-    implementation "com.github.netless-io:fastboard-android:1.8.2"
+    implementation "com.github.netless-io:fastboard-android:1.8.3"
 }
 ```
 ## 快速接入
