@@ -21,6 +21,7 @@ import com.herewhite.sdk.WhiteboardView;
 import com.herewhite.sdk.converter.ConvertType;
 import com.herewhite.sdk.converter.ConverterV5;
 import com.herewhite.sdk.converter.ProjectorQuery;
+import com.herewhite.sdk.domain.ActionQueueEvent;
 import com.herewhite.sdk.domain.ConversionInfo;
 import com.herewhite.sdk.domain.ConvertException;
 import com.herewhite.sdk.domain.ConvertedFiles;
@@ -251,6 +252,21 @@ public class FastRoom {
         private long canUndoSteps;
 
         private long canRedoSteps;
+
+        @Override
+        public void onIllusionQueuePressure(ActionQueueEvent.Pressure event) {
+            fastRoomContext.notifyIllusionQueuePressure(event);
+        }
+
+        @Override
+        public void onActionQueueError(ActionQueueEvent.Error event) {
+            fastRoomContext.notifyActionQueueError(event);
+        }
+
+        @Override
+        public void onActionFrameResult(ActionQueueEvent.FrameResult event) {
+            fastRoomContext.notifyActionFrameResult(event);
+        }
 
         @Override
         public void onPhaseChanged(RoomPhase phase) {

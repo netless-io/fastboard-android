@@ -1,5 +1,6 @@
 package io.agora.board.fast;
 
+import com.herewhite.sdk.domain.ActionQueueEvent;
 import com.herewhite.sdk.domain.RoomPhase;
 import com.herewhite.sdk.domain.RoomState;
 
@@ -21,6 +22,12 @@ public interface FastRoomListener {
     default void onRoomStateChanged(RoomState state) {
 
     }
+
+    default void onIllusionQueuePressure(ActionQueueEvent.Pressure event) {}
+
+    default void onActionQueueError(ActionQueueEvent.Error event) {}
+
+    default void onActionFrameResult(ActionQueueEvent.FrameResult event) {}
 
     default void onRoomPhaseChanged(RoomPhase phase) {
 
