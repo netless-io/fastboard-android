@@ -45,7 +45,7 @@ room.setSlideListener(new SlideListener() {
 room.join();
 ```
 
-示例中的两个超时均以毫秒为单位。操作队列需要 Web SDK 支持。Whiteboard Android 2.16.139 的内置 Web SDK 在省略配置或传入 `null` 时默认开启队列。如需关闭，传入 `new ActionQueueOptions(false)`。
+示例中的两个超时均以毫秒为单位。操作队列需要 Web SDK 支持。Whiteboard Android 2.16.140 的内置 Web SDK 在省略配置或传入 `null` 时默认开启队列。如需关闭，传入 `new ActionQueueOptions(false)`。
 
 ## 环境配置
 ### 最低支持版本
@@ -74,7 +74,7 @@ android {
 }
 
 dependencies {
-    implementation "com.github.netless-io:fastboard-android:1.8.3"
+    implementation "com.github.netless-io:fastboard-android:1.8.4"
 }
 ```
 ## 快速接入

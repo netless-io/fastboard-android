@@ -9,6 +9,10 @@ import android.os.MessageQueue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
+import com.herewhite.sdk.domain.ActionQueueEvent
+import com.herewhite.sdk.domain.RoomPhase
+import com.herewhite.sdk.domain.RoomState
 import io.agora.board.fast.FastLogger
 import io.agora.board.fast.FastRoom
 import io.agora.board.fast.FastRoomListener
@@ -99,10 +103,64 @@ class RoomActivity : BaseActivity() {
                 return Color.TRANSPARENT
             }
         })
+        val syncing = TextView(this).apply {
+            text = "正在同步白板…"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.DKGRAY)
+            setPadding(24, 12, 24, 12)
+            visibility = View.GONE
+        }
+        findViewById<FrameLayout>(R.id.main_layout).addView(
+            syncing, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        )
         fastRoom.addListener(object : FastRoomListener {
+            private var pressureGeneration: Long? = null
+            private var queueRecovered = false
+
             override fun onRoomReadyChanged(fastRoom: FastRoom) {
                 if (fastRoom.isReady) {
-                    // call room when room is ready
+                    applyQueueInputState()
+                } else {
+                    pressureGeneration = null
+                    queueRecovered = false
+                    syncing.visibility = View.GONE
+                }
+            }
+
+            override fun onIllusionQueuePressure(event: ActionQueueEvent.Pressure) {
+                when (event.status) {
+                    "warning", "session-reset" -> {
+                        pressureGeneration = event.generation
+                        queueRecovered = false
+                    }
+                    "recovered" -> {
+                        if (pressureGeneration != event.generation) return
+                        queueRecovered = true
+                    }
+                    else -> return
+                }
+                applyQueueInputState()
+            }
+
+            override fun onRoomPhaseChanged(phase: RoomPhase) {
+                if (phase == RoomPhase.connected) applyQueueInputState()
+            }
+
+            override fun onRoomStateChanged(state: RoomState) {
+                if (queueRecovered) applyQueueInputState()
+            }
+
+            private fun applyQueueInputState() {
+                if (pressureGeneration == null) return
+                syncing.visibility = View.VISIBLE
+                val room = fastRoom.room ?: return
+                if (queueRecovered && room.roomPhase == RoomPhase.connected && room.writable == true) {
+                    room.disableDeviceInputs(false)
+                    pressureGeneration = null
+                    queueRecovered = false
+                    syncing.visibility = View.GONE
+                } else {
+                    room.disableDeviceInputs(true)
                 }
             }
         })

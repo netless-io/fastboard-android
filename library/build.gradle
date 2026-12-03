@@ -41,7 +41,7 @@ dependencies {
         logger.warn("Fastboard uses LOCAL Whiteboard SDK: " + project(':whiteboard-android').projectDir + "; release version pin is bypassed")
         api project(':whiteboard-android')
     } else {
-        api 'com.github.netless-io:whiteboard-android:2.16.139'
+        api 'com.github.netless-io:whiteboard-android:2.16.140'
     }
 
     testImplementation 'junit:junit:4.13.2'

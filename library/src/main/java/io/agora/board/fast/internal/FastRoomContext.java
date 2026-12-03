@@ -2,6 +2,7 @@ package io.agora.board.fast.internal;
 
 import android.content.Context;
 
+import com.herewhite.sdk.domain.ActionQueueEvent;
 import com.herewhite.sdk.domain.RoomPhase;
 import com.herewhite.sdk.domain.RoomState;
 
@@ -84,6 +85,18 @@ public class FastRoomContext {
 
     public void removeListener(FastRoomListener listener) {
         listeners.remove(listener);
+    }
+
+    public void notifyIllusionQueuePressure(ActionQueueEvent.Pressure event) {
+        notifyListeners(listener -> listener.onIllusionQueuePressure(event));
+    }
+
+    public void notifyActionQueueError(ActionQueueEvent.Error event) {
+        notifyListeners(listener -> listener.onActionQueueError(event));
+    }
+
+    public void notifyActionFrameResult(ActionQueueEvent.FrameResult event) {
+        notifyListeners(listener -> listener.onActionFrameResult(event));
     }
 
     public void notifyRoomPhaseChanged(RoomPhase phase) {

@@ -44,7 +44,7 @@ room.setSlideListener(new SlideListener() {
 room.join();
 ```
 
-Both timeouts in the example are in milliseconds. The Action Queue requires a compatible Web SDK. The Whiteboard Android 2.16.139 built-in bundle enables it by default when the setting is omitted or `null`. Set `new ActionQueueOptions(false)` to opt out.
+Both timeouts in the example are in milliseconds. The Action Queue requires a compatible Web SDK. The Whiteboard Android 2.16.140 built-in bundle enables it by default when the setting is omitted or `null`. Set `new ActionQueueOptions(false)` to opt out.
 
 ## Environment
 ### Requirements
@@ -71,7 +71,7 @@ android {
 }
 
 dependencies {
-    implementation "com.github.netless-io:fastboard-android:1.8.3"
+    implementation "com.github.netless-io:fastboard-android:1.8.4"
 }
 ```
 

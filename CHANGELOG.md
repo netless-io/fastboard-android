@@ -1,4 +1,9 @@
 # Change Log
+## [Version 1.8.4] - 2026-12-03
+
+- Upgrade Whiteboard Android to 2.16.140.
+- Forward upload queue events and demonstrate pausing local input during queue pressure.
+
 ## [Version 1.8.3] - 2026-12-02
 - Update Whiteboard Android to 2.16.139.
 - Add Frankfurt for room joins and replay, and preserve the legacy London region mapping.
